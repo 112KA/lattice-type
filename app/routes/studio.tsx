@@ -3,7 +3,7 @@ import { LeftPanel } from '../components/LeftPanel.tsx';
 import { Viewport3D } from '../components/Viewport3D.tsx';
 import { PRESETS, useStudio } from '../context/StudioContext.tsx';
 
-export function StudioPage() {
+export default function StudioPage() {
   const { applyPreset, snapshots, restoreSnapshot, deleteSnapshot, exportJson } = useStudio();
 
   return (

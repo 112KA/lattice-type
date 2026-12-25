@@ -1,4 +1,4 @@
-import { useStudio, type MaterialType } from '../context/StudioContext.tsx';
+import { FONT_OPTIONS, useStudio, type MaterialType } from '../context/StudioContext.tsx';
 import type { InterpMode } from '../lattice3d.ts';
 import type { TextAlign } from '../textGeometry.ts';
 
@@ -67,9 +67,11 @@ export function LeftPanel() {
         <label className="field">
           <span className="field-label">Font</span>
           <select value={fontUrl} onChange={(e) => void selectFontUrl(e.target.value)}>
-            <option value="./fonts/DejaVuSans-Bold.ttf">DejaVu Sans Bold</option>
-            <option value="./fonts/DejaVuSerif-Bold.ttf">DejaVu Serif Bold</option>
-            <option value="./fonts/DejaVuSansMono-Bold.ttf">DejaVu Mono Bold</option>
+            {FONT_OPTIONS.map((f) => (
+              <option key={f.url} value={f.url}>
+                {f.label}
+              </option>
+            ))}
           </select>
         </label>
         <label className="upload-btn">

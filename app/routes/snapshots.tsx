@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router';
 import { useStudio } from '../context/StudioContext.tsx';
 
-export function SnapshotsPage() {
+export default function SnapshotsPage() {
   const { snapshots, restoreSnapshot, deleteSnapshot, exportJson } = useStudio();
   const navigate = useNavigate();
 

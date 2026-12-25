@@ -59,7 +59,15 @@ export const PRESETS: PresetMeta[] = [
 ];
 
 const MAX_HISTORY = 40;
-const DEFAULT_FONT_URL = './fonts/DejaVuSans-Bold.ttf';
+const BASE_URL = import.meta.env.BASE_URL.endsWith('/')
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+export const DEFAULT_FONT_URL = `${BASE_URL}fonts/DejaVuSans-Bold.ttf`;
+export const FONT_OPTIONS = [
+  { label: 'DejaVu Sans Bold', url: `${BASE_URL}fonts/DejaVuSans-Bold.ttf` },
+  { label: 'DejaVu Serif Bold', url: `${BASE_URL}fonts/DejaVuSerif-Bold.ttf` },
+  { label: 'DejaVu Mono Bold', url: `${BASE_URL}fonts/DejaVuSansMono-Bold.ttf` },
+] as const;
 
 function createInitialLattice(): Lattice3D {
   const l = new Lattice3D(4, 3, 2);

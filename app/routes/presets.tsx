@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router';
 import { PRESETS, useStudio } from '../context/StudioContext.tsx';
 
-export function PresetsPage() {
+export default function PresetsPage() {
   const { applyPreset, resU, resV, resW } = useStudio();
   const navigate = useNavigate();
 

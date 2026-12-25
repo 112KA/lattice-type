@@ -4,10 +4,10 @@
   "description": "Blenderの **Lattice Modifier** に着想を得た、タイポグラフィ変形・表現検討のためのローカルWebツールです。",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "typecheck": "tsc --noEmit",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "dev": "react-router dev",
+    "typecheck": "react-router typegen && tsc --noEmit",
+    "build": "react-router typegen && tsc --noEmit && react-router build",
+    "preview": "vite preview --outDir build/client"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
@@ -19,11 +19,11 @@
     "three": "^0.188.0"
   },
   "devDependencies": {
+    "@react-router/dev": "^8.5.5",
     "@types/opentype.js": "^1.3.10",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.188.0",
-    "@vitejs/plugin-react": "^6.4.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"
   }
