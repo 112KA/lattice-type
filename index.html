@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lattice Type Lab 3D — Three.js Typography Deformation Studio</title>
+  <meta name="description" content="Three.jsとBlender式3D Lattice Modifierによる、インタラクティブな立体タイポグラフィ変形・表現検討スタジオ。">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231b1c1f'/%3E%3Cpath d='M8 10L24 7L22 24L9 22Z' fill='none' stroke='%23f08030' stroke-width='2.5'/%3E%3Ccircle cx='8' cy='10' r='2.5' fill='%23f08030'/%3E%3Ccircle cx='24' cy='7' r='2.5' fill='%23f08030'/%3E%3Ccircle cx='22' cy='24' r='2.5' fill='%23f08030'/%3E%3Ccircle cx='9' cy='22' r='2.5' fill='%23f08030'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <h1>Lattice Type Lab <span class="brand-tag">3D</span></h1>
+      </div>
+
+      <div class="topbar-center">
+        <div class="segmented" role="group" aria-label="表示モード">
+          <button id="mode-edit" class="seg-btn active" type="button" title="Edit Mode: 制御点を編集 (Tab)">Edit</button>
+          <button id="mode-preview" class="seg-btn" type="button" title="Preview Mode: 仕上がり確認 (Tab)">Preview</button>
+        </div>
+        <div class="divider-v"></div>
+        <div class="action-group">
+          <button id="btn-undo" class="icon-btn" type="button" title="元に戻す (Ctrl+Z)" disabled>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+          </button>
+          <button id="btn-redo" class="icon-btn" type="button" title="やり直し (Ctrl+Shift+Z)" disabled>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+          </button>
+          <button id="btn-reset-cam" class="ghost-btn" type="button" title="カメラリセット (R)">Camera</button>
+          <button id="btn-reset" class="ghost-btn" type="button" title="制御点をリセット (Alt+G)">Reset</button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button id="btn-save-snapshot" class="ghost-btn" type="button">+ Snapshot</button>
+        <button id="btn-export-png" class="primary-btn" type="button">Export PNG</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <!-- Left Inspector -->
+      <aside class="sidebar sidebar-left" aria-label="パラメータ設定">
+        <section class="panel-section">
+          <div class="section-header">
+            <h2>Typography</h2>
+          </div>
+          <label class="field">
+            <span class="field-label">Text</span>
+            <textarea id="input-text" rows="2" spellcheck="false">LATTICE
+TYPE</textarea>
+          </label>
+          <label class="field">
+            <span class="field-label">Font</span>
+            <select id="input-font">
+              <option value="./fonts/DejaVuSans-Bold.ttf" selected>DejaVu Sans Bold</option>
+              <option value="./fonts/DejaVuSerif-Bold.ttf">DejaVu Serif Bold</option>
+              <option value="./fonts/DejaVuSansMono-Bold.ttf">DejaVu Mono Bold</option>
+            </select>
+          </label>
+          <label class="upload-btn">
+            <input id="input-font-file" type="file" accept=".ttf,.otf,.woff">
+            <span>Load Local Font (.ttf / .otf)</span>
+          </label>
+          <div class="field-row">
+            <label class="field">
+              <span class="field-label">Align</span>
+              <select id="input-align">
+                <option value="left">Left</option>
+                <option value="center" selected>Center</option>
+                <option value="right">Right</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="field-label">Material</span>
+              <select id="input-material">
+                <option value="studio" selected>Studio</option>
+                <option value="clay">Clay</option>
+                <option value="chrome">Chrome</option>
+                <option value="normal">Normal</option>
+                <option value="wire">Wireframe</option>
+              </select>
+            </label>
+          </div>
+          <div class="slider-field">
+            <div class="slider-top">
+              <span class="field-label">Extrude Depth</span>
+              <span id="val-depth" class="mono-val">0.55</span>
+            </div>
+            <input id="input-depth" type="range" min="0.08" max="1.6" step="0.02" value="0.55">
+          </div>
+          <div class="slider-field">
+            <div class="slider-top">
+              <span class="field-label">Bevel</span>
+              <span id="val-bevel" class="mono-val">0.04</span>
+            </div>
+            <input id="input-bevel" type="range" min="0" max="0.1" step="0.005" value="0.04">
+          </div>
+          <div class="slider-field">
+            <div class="slider-top">
+              <span class="field-label">Tracking</span>
+              <span id="val-tracking" class="mono-val">0.04</span>
+            </div>
+            <input id="input-tracking" type="range" min="-0.08" max="0.3" step="0.01" value="0.04">
+          </div>
+          <div class="slider-field">
+            <div class="slider-top">
+              <span class="field-label">Line Height</span>
+              <span id="val-leading" class="mono-val">1.22</span>
+            </div>
+            <input id="input-leading" type="range" min="0.75" max="1.7" step="0.02" value="1.22">
+          </div>
+          <div class="field-row color-row">
+            <label class="color-field">
+              <span class="field-label">Ink</span>
+              <input id="input-fg" type="color" value="#e9e7e1">
+            </label>
+            <label class="color-field">
+              <span class="field-label">Stage</span>
+              <input id="input-bg" type="color" value="#1b1c1f">
+            </label>
+            <label class="toggle-chip" title="メッシュの細分化">
+              <input id="input-subdivide" type="checkbox" checked>
+              <span>Smooth Mesh</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- 3D Lattice Modifier Section -->
+        <section class="panel-section">
+          <div class="section-header">
+            <h2>Lattice Modifier</h2>
+            <span class="badge-mono" id="grid-summary">4 × 3 × 2</span>
+          </div>
+
+          <div class="slider-field">
+            <div class="slider-top">
+              <span class="field-label">Resolution U (X)</span>
+              <span id="val-res-u" class="mono-val">4</span>
+            </div>
+            <input id="input-res-u" type="range" min="2" max="7" step="1" value="4">
+          </div>
+          <div class="slider-field">
+            <div class="slider-top">
+              <span class="field-label">Resolution V (Y)</span>
+              <span id="val-res-v" class="mono-val">3</span>
+            </div>
+            <input id="input-res-v" type="range" min="2" max="5" step="1" value="3">
+          </div>
+          <div class="slider-field">
+            <div class="slider-top">
+              <span class="field-label">Resolution W (Z)</span>
+              <span id="val-res-w" class="mono-val">2</span>
+            </div>
+            <input id="input-res-w" type="range" min="2" max="4" step="1" value="2">
+          </div>
+
+          <label class="field">
+            <span class="field-label">Interpolation</span>
+            <select id="input-interp">
+              <option value="catmull" selected>Catmull-Rom (Interpolating)</option>
+              <option value="bspline">B-Spline (Smooth)</option>
+              <option value="linear">Linear (Angular)</option>
+            </select>
+          </label>
+
+          <div class="slider-field">
+            <div class="slider-top">
+              <span class="field-label">Strength</span>
+              <span id="val-strength" class="mono-val">1.00</span>
+            </div>
+            <input id="input-strength" type="range" min="0" max="1.6" step="0.02" value="1">
+          </div>
+
+          <div class="field">
+            <span class="field-label">Symmetry</span>
+            <div class="toggle-group">
+              <label class="toggle-chip">
+                <input id="input-sym-x" type="checkbox">
+                <span>X</span>
+              </label>
+              <label class="toggle-chip">
+                <input id="input-sym-y" type="checkbox">
+                <span>Y</span>
+              </label>
+              <label class="toggle-chip">
+                <input id="input-sym-z" type="checkbox">
+                <span>Z</span>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <div class="section-header">
+            <h2>Overlays</h2>
+          </div>
+          <div class="toggle-group wrap">
+            <label class="toggle-chip">
+              <input id="opt-show-lattice" type="checkbox" checked>
+              <span>Lattice Cage</span>
+            </label>
+            <label class="toggle-chip">
+              <input id="opt-show-ghost" type="checkbox">
+              <span>Rest Box</span>
+            </label>
+            <label class="toggle-chip">
+              <input id="opt-show-floor" type="checkbox" checked>
+              <span>Floor Grid</span>
+            </label>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Center 3D Viewport -->
+      <main class="viewport-area">
+        <div id="canvas-stage" class="canvas-stage">
+          <div id="viewport-mount" class="viewport-mount"></div>
+          <div id="loading-overlay" class="loading-overlay">Loading 3D font…</div>
+          <div class="viewport-hud hud-bottom-left" id="hud-selection">
+            <span>Selected: <strong id="selected-count">0</strong></span>
+            <span class="hud-sep">·</span>
+            <span>Click point · Shift+Click multi · Drag gizmo · Orbit drag empty</span>
+          </div>
+          <div class="viewport-hud hud-bottom-right">
+            <span id="hud-verts">0 verts</span>
+          </div>
+        </div>
+      </main>
+
+      <!-- Right Inspector -->
+      <aside class="sidebar sidebar-right" aria-label="プリセットとスナップショット">
+        <section class="panel-section">
+          <div class="section-header">
+            <h2>3D Deform Presets</h2>
+          </div>
+          <div class="preset-grid" id="preset-grid">
+            <button class="preset-btn" data-preset="twist" type="button">Twist</button>
+            <button class="preset-btn" data-preset="wave" type="button">Wave</button>
+            <button class="preset-btn" data-preset="bend" type="button">Bend Z</button>
+            <button class="preset-btn" data-preset="arch" type="button">Arch</button>
+            <button class="preset-btn" data-preset="bulge" type="button">Bulge</button>
+            <button class="preset-btn" data-preset="taper" type="button">Taper</button>
+            <button class="preset-btn" data-preset="shear" type="button">Shear</button>
+            <button class="preset-btn" data-preset="jitter" type="button">Jitter</button>
+            <button class="preset-btn preset-wide" data-preset="identity" type="button">Flat (Reset)</button>
+          </div>
+        </section>
+
+        <section class="panel-section snapshots-section">
+          <div class="section-header">
+            <h2>Snapshots</h2>
+            <button id="btn-export-json" class="text-link" type="button">JSON</button>
+          </div>
+          <div id="snapshot-list" class="snapshot-list">
+            <p class="empty-hint">「+ Snapshot」でカメラ視点・変形案を保存し、クリックで切り替え比較できます。</p>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <div class="section-header">
+            <h2>Shortcuts</h2>
+          </div>
+          <dl class="shortcut-list">
+            <div><dt>Tab</dt><dd>Edit / Preview 切替</dd></div>
+            <div><dt>A</dt><dd>全制御点を選択 / 解除</dd></div>
+            <div><dt>R</dt><dd>カメラをリセット</dd></div>
+            <div><dt>Alt + G</dt><dd>制御点をフラットに戻す</dd></div>
+            <div><dt>Ctrl + Z</dt><dd>Undo / Ctrl+Shift+Z Redo</dd></div>
+          </dl>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

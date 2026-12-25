@@ -1,0 +1,18 @@
+{
+  "name": "lattice-type",
+  "version": "1.0.0",
+  "description": "Blenderの **Lattice Modifier** に着想を得た、タイポグラフィ変形・表現検討のためのローカルWebツールです。",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "opentype.js": "^2.0.2",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  }
+}
