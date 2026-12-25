@@ -4,11 +4,15 @@ import * as THREE from 'three';
  * Subdivide triangles whose longest edge exceeds maxEdge.
  * Ensures extruded TextGeometry bends smoothly under 3D lattice deformation.
  */
-export function subdivideLongEdges(geometry, maxEdge = 0.22, maxTriangles = 36000) {
+export function subdivideLongEdges(
+  geometry: THREE.BufferGeometry,
+  maxEdge = 0.22,
+  maxTriangles = 36000
+): THREE.BufferGeometry {
   const nonIndexed = geometry.index ? geometry.toNonIndexed() : geometry.clone();
   const posAttr = nonIndexed.getAttribute('position');
 
-  let tris = [];
+  let tris: number[] = [];
   for (let i = 0; i < posAttr.count; i += 3) {
     tris.push(
       posAttr.getX(i), posAttr.getY(i), posAttr.getZ(i),
@@ -22,7 +26,7 @@ export function subdivideLongEdges(geometry, maxEdge = 0.22, maxTriangles = 3600
 
   while (pass < 4 && tris.length / 9 < maxTriangles) {
     let splitAny = false;
-    const next = [];
+    const next: number[] = [];
 
     for (let i = 0; i < tris.length; i += 9) {
       const ax = tris[i], ay = tris[i + 1], az = tris[i + 2];

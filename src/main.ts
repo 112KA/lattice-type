@@ -1,13 +1,57 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
-import { Lattice3D } from './lattice3d.js';
-import { loadFont, parseFontBuffer, buildTextGeometry } from './textGeometry.js';
+import type { Font } from 'opentype.js';
+import { Lattice3D, type InterpMode, type PresetName, type Vec3 } from './lattice3d.ts';
+import { loadFont, parseFontBuffer, buildTextGeometry, type TextAlign } from './textGeometry.ts';
+
+type AppMode = 'edit' | 'preview';
+type MaterialType = 'studio' | 'clay' | 'chrome' | 'normal' | 'wire';
+
+interface HistorySnap {
+  resU: number;
+  resV: number;
+  resW: number;
+  points: Vec3[];
+}
+
+interface SnapshotItem extends HistorySnap {
+  thumb: string;
+  interp: InterpMode;
+  strength: number;
+  camPos: [number, number, number];
+  camTarget: [number, number, number];
+}
+
+interface AppState {
+  mode: AppMode;
+  text: string;
+  fontUrl: string;
+  align: TextAlign;
+  materialType: MaterialType;
+  depth: number;
+  bevel: number;
+  tracking: number;
+  leading: number;
+  fg: string;
+  bg: string;
+  subdivide: boolean;
+  interp: InterpMode;
+  strength: number;
+  symX: boolean;
+  symY: boolean;
+  symZ: boolean;
+  showLattice: boolean;
+  showGhost: boolean;
+  showFloor: boolean;
+  selected: Set<number>;
+  snapshots: SnapshotItem[];
+}
 
 const MAX_HISTORY = 40;
 const DEFAULT_CAM_POS = new THREE.Vector3(6.8, 3.6, 10.5);
 
-const state = {
+const state: AppState = {
   mode: 'edit',
   text: 'LATTICE\nTYPE',
   fontUrl: './fonts/DejaVuSans-Bold.ttf',
@@ -28,27 +72,33 @@ const state = {
   showLattice: true,
   showGhost: false,
   showFloor: true,
-  selected: new Set(),
+  selected: new Set<number>(),
   snapshots: [],
 };
 
 const lattice = new Lattice3D(4, 3, 2);
 lattice.applyPreset('wave');
 
-let currentFont = null;
-let textMesh = null;
-let basePositions = null;
-let boundsSize = new THREE.Vector3(8, 3, 1.2);
-let dragOriginPoints = null;
-let dragStartPivot = null;
+let currentFont: Font | null = null;
+let textMesh: THREE.Mesh<THREE.BufferGeometry, THREE.Material> | null = null;
+let basePositions: Float32Array | null = null;
+const boundsSize = new THREE.Vector3(8, 3, 1.2);
+let dragOriginPoints: Vec3[] | null = null;
+let dragStartPivot: THREE.Vector3 | null = null;
 let pointerDownPos = { x: 0, y: 0 };
+
+function requireEl<T extends HTMLElement>(id: string): T {
+  const el = document.getElementById(id);
+  if (!el) throw new Error(`Missing required element: #${id}`);
+  return el as T;
+}
 
 // Undo / Redo history
 const history = {
-  stack: [],
+  stack: [] as HistorySnap[],
   index: -1,
-  push() {
-    const snap = {
+  push(): void {
+    const snap: HistorySnap = {
       resU: lattice.resU,
       resV: lattice.resV,
       resW: lattice.resW,
@@ -60,12 +110,12 @@ const history = {
     this.index = this.stack.length - 1;
     updateHistoryButtons();
   },
-  undo() {
+  undo(): void {
     if (this.index <= 0) return;
     this.index--;
     applyHistorySnap(this.stack[this.index]);
   },
-  redo() {
+  redo(): void {
     if (this.index >= this.stack.length - 1) return;
     this.index++;
     applyHistorySnap(this.stack[this.index]);
@@ -73,55 +123,55 @@ const history = {
 };
 
 // DOM References
-const mount = document.getElementById('viewport-mount');
-const loadingOverlay = document.getElementById('loading-overlay');
+const mount = requireEl<HTMLDivElement>('viewport-mount');
+const loadingOverlay = requireEl<HTMLDivElement>('loading-overlay');
 const els = {
-  modeEdit: document.getElementById('mode-edit'),
-  modePreview: document.getElementById('mode-preview'),
-  btnUndo: document.getElementById('btn-undo'),
-  btnRedo: document.getElementById('btn-redo'),
-  btnResetCam: document.getElementById('btn-reset-cam'),
-  btnReset: document.getElementById('btn-reset'),
-  btnSaveSnap: document.getElementById('btn-save-snapshot'),
-  btnExportPng: document.getElementById('btn-export-png'),
-  btnExportJson: document.getElementById('btn-export-json'),
-  inputText: document.getElementById('input-text'),
-  inputFont: document.getElementById('input-font'),
-  inputFontFile: document.getElementById('input-font-file'),
-  inputAlign: document.getElementById('input-align'),
-  inputMaterial: document.getElementById('input-material'),
-  inputDepth: document.getElementById('input-depth'),
-  inputBevel: document.getElementById('input-bevel'),
-  inputTracking: document.getElementById('input-tracking'),
-  inputLeading: document.getElementById('input-leading'),
-  inputFg: document.getElementById('input-fg'),
-  inputBg: document.getElementById('input-bg'),
-  inputSubdivide: document.getElementById('input-subdivide'),
-  inputResU: document.getElementById('input-res-u'),
-  inputResV: document.getElementById('input-res-v'),
-  inputResW: document.getElementById('input-res-w'),
-  inputInterp: document.getElementById('input-interp'),
-  inputStrength: document.getElementById('input-strength'),
-  inputSymX: document.getElementById('input-sym-x'),
-  inputSymY: document.getElementById('input-sym-y'),
-  inputSymZ: document.getElementById('input-sym-z'),
-  optShowLattice: document.getElementById('opt-show-lattice'),
-  optShowGhost: document.getElementById('opt-show-ghost'),
-  optShowFloor: document.getElementById('opt-show-floor'),
-  valDepth: document.getElementById('val-depth'),
-  valBevel: document.getElementById('val-bevel'),
-  valTracking: document.getElementById('val-tracking'),
-  valLeading: document.getElementById('val-leading'),
-  valResU: document.getElementById('val-res-u'),
-  valResV: document.getElementById('val-res-v'),
-  valResW: document.getElementById('val-res-w'),
-  valStrength: document.getElementById('val-strength'),
-  gridSummary: document.getElementById('grid-summary'),
-  selectedCount: document.getElementById('selected-count'),
-  hudSelection: document.getElementById('hud-selection'),
-  hudVerts: document.getElementById('hud-verts'),
-  presetGrid: document.getElementById('preset-grid'),
-  snapshotList: document.getElementById('snapshot-list'),
+  modeEdit: requireEl<HTMLButtonElement>('mode-edit'),
+  modePreview: requireEl<HTMLButtonElement>('mode-preview'),
+  btnUndo: requireEl<HTMLButtonElement>('btn-undo'),
+  btnRedo: requireEl<HTMLButtonElement>('btn-redo'),
+  btnResetCam: requireEl<HTMLButtonElement>('btn-reset-cam'),
+  btnReset: requireEl<HTMLButtonElement>('btn-reset'),
+  btnSaveSnap: requireEl<HTMLButtonElement>('btn-save-snapshot'),
+  btnExportPng: requireEl<HTMLButtonElement>('btn-export-png'),
+  btnExportJson: requireEl<HTMLButtonElement>('btn-export-json'),
+  inputText: requireEl<HTMLTextAreaElement>('input-text'),
+  inputFont: requireEl<HTMLSelectElement>('input-font'),
+  inputFontFile: requireEl<HTMLInputElement>('input-font-file'),
+  inputAlign: requireEl<HTMLSelectElement>('input-align'),
+  inputMaterial: requireEl<HTMLSelectElement>('input-material'),
+  inputDepth: requireEl<HTMLInputElement>('input-depth'),
+  inputBevel: requireEl<HTMLInputElement>('input-bevel'),
+  inputTracking: requireEl<HTMLInputElement>('input-tracking'),
+  inputLeading: requireEl<HTMLInputElement>('input-leading'),
+  inputFg: requireEl<HTMLInputElement>('input-fg'),
+  inputBg: requireEl<HTMLInputElement>('input-bg'),
+  inputSubdivide: requireEl<HTMLInputElement>('input-subdivide'),
+  inputResU: requireEl<HTMLInputElement>('input-res-u'),
+  inputResV: requireEl<HTMLInputElement>('input-res-v'),
+  inputResW: requireEl<HTMLInputElement>('input-res-w'),
+  inputInterp: requireEl<HTMLSelectElement>('input-interp'),
+  inputStrength: requireEl<HTMLInputElement>('input-strength'),
+  inputSymX: requireEl<HTMLInputElement>('input-sym-x'),
+  inputSymY: requireEl<HTMLInputElement>('input-sym-y'),
+  inputSymZ: requireEl<HTMLInputElement>('input-sym-z'),
+  optShowLattice: requireEl<HTMLInputElement>('opt-show-lattice'),
+  optShowGhost: requireEl<HTMLInputElement>('opt-show-ghost'),
+  optShowFloor: requireEl<HTMLInputElement>('opt-show-floor'),
+  valDepth: requireEl<HTMLSpanElement>('val-depth'),
+  valBevel: requireEl<HTMLSpanElement>('val-bevel'),
+  valTracking: requireEl<HTMLSpanElement>('val-tracking'),
+  valLeading: requireEl<HTMLSpanElement>('val-leading'),
+  valResU: requireEl<HTMLSpanElement>('val-res-u'),
+  valResV: requireEl<HTMLSpanElement>('val-res-v'),
+  valResW: requireEl<HTMLSpanElement>('val-res-w'),
+  valStrength: requireEl<HTMLSpanElement>('val-strength'),
+  gridSummary: requireEl<HTMLSpanElement>('grid-summary'),
+  selectedCount: requireEl<HTMLElement>('selected-count'),
+  hudSelection: requireEl<HTMLDivElement>('hud-selection'),
+  hudVerts: requireEl<HTMLSpanElement>('hud-verts'),
+  presetGrid: requireEl<HTMLDivElement>('preset-grid'),
+  snapshotList: requireEl<HTMLDivElement>('snapshot-list'),
 };
 
 // Scene Setup
@@ -203,6 +253,7 @@ transformControls.getHelper().visible = false;
 const latticeGroup = new THREE.Group();
 scene.add(latticeGroup);
 const handleGeo = new THREE.SphereGeometry(0.115, 16, 12);
+const handleRingGeo = new THREE.SphereGeometry(0.145, 12, 8);
 const handleMatIdle = new THREE.MeshBasicMaterial({ color: 0xf08030 });
 const handleMatSelected = new THREE.MeshBasicMaterial({ color: 0xfff3e6 });
 const handleMatIdleRing = new THREE.MeshBasicMaterial({
@@ -211,15 +262,20 @@ const handleMatIdleRing = new THREE.MeshBasicMaterial({
   opacity: 0.65,
 });
 
-let handleMeshes = [];
-let latticeLineObj = null;
-let restBoxObj = null;
+interface HandleUserData {
+  index: number;
+  ring: THREE.Mesh;
+}
+
+let handleMeshes: THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>[] = [];
+let latticeLineObj: THREE.LineSegments | null = null;
+let restBoxObj: THREE.LineSegments | null = null;
 
 const raycaster = new THREE.Raycaster();
 const pointerNdc = new THREE.Vector2();
-const evalOut = { x: 0, y: 0, z: 0 };
+const evalOut: Vec3 = { x: 0, y: 0, z: 0 };
 
-function createMaterial(type, colorHex) {
+function createMaterial(type: MaterialType, colorHex: string): THREE.Material {
   switch (type) {
     case 'clay':
       return new THREE.MeshStandardMaterial({
@@ -251,15 +307,11 @@ function createMaterial(type, colorHex) {
   }
 }
 
-function normToWorld(p) {
-  return new THREE.Vector3(
-    p.x * boundsSize.x,
-    p.y * boundsSize.y,
-    p.z * boundsSize.z
-  );
+function normToWorld(p: Vec3): THREE.Vector3 {
+  return new THREE.Vector3(p.x * boundsSize.x, p.y * boundsSize.y, p.z * boundsSize.z);
 }
 
-function rebuildTextMesh() {
+function rebuildTextMesh(): void {
   if (!currentFont) return;
 
   const built = buildTextGeometry(currentFont, {
@@ -290,17 +342,17 @@ function rebuildTextMesh() {
   applyLatticeDeform();
 }
 
-function updateMaterial() {
+function updateMaterial(): void {
   if (!textMesh) return;
   textMesh.material.dispose();
   textMesh.material = createMaterial(state.materialType, state.fg);
 }
 
-function applyLatticeDeform() {
+function applyLatticeDeform(): void {
   if (!textMesh || !basePositions) return;
 
-  const posAttr = textMesh.geometry.getAttribute('position');
-  const arr = posAttr.array;
+  const posAttr = textMesh.geometry.getAttribute('position') as THREE.BufferAttribute;
+  const arr = posAttr.array as Float32Array;
   const sx = boundsSize.x;
   const sy = boundsSize.y;
   const sz = boundsSize.z;
@@ -325,21 +377,17 @@ function applyLatticeDeform() {
   updateLatticeVisuals();
 }
 
-function rebuildLatticeHandles() {
+function rebuildLatticeHandles(): void {
   handleMeshes.forEach((m) => latticeGroup.remove(m));
   handleMeshes = [];
 
   for (let i = 0; i < lattice.points.length; i++) {
     const mesh = new THREE.Mesh(handleGeo, handleMatIdle);
-    mesh.userData.index = i;
-    const ring = new THREE.Mesh(
-      new THREE.SphereGeometry(0.145, 12, 8),
-      handleMatIdleRing
-    );
-    ring.userData.index = i;
+    const ring = new THREE.Mesh(handleRingGeo, handleMatIdleRing);
+    ring.userData = { index: i };
     ring.visible = false;
     mesh.add(ring);
-    mesh.userData.ring = ring;
+    mesh.userData = { index: i, ring } satisfies HandleUserData;
     latticeGroup.add(mesh);
     handleMeshes.push(mesh);
   }
@@ -363,7 +411,7 @@ function rebuildLatticeHandles() {
   syncGizmoToSelection();
 }
 
-function updateLatticeVisuals() {
+function updateLatticeVisuals(): void {
   const showOverlay = state.mode === 'edit' && state.showLattice;
   latticeGroup.visible = showOverlay || (state.mode === 'edit' && state.showGhost);
 
@@ -371,19 +419,17 @@ function updateLatticeVisuals() {
     restBoxObj.visible = state.mode === 'edit' && state.showGhost;
   }
 
-  // Update handle positions & selection highlights
   for (let i = 0; i < handleMeshes.length; i++) {
     const m = handleMeshes[i];
+    const data = m.userData as HandleUserData;
     m.visible = showOverlay;
-    const wp = normToWorld(lattice.points[i]);
-    m.position.copy(wp);
+    m.position.copy(normToWorld(lattice.points[i]));
     const sel = state.selected.has(i);
     m.material = sel ? handleMatSelected : handleMatIdle;
     m.scale.setScalar(sel ? 1.32 : 1.0);
-    m.userData.ring.visible = sel;
+    data.ring.visible = sel;
   }
 
-  // Rebuild smooth evaluated lattice cage lines
   if (latticeLineObj) {
     latticeGroup.remove(latticeLineObj);
     latticeLineObj.geometry.dispose();
@@ -393,9 +439,9 @@ function updateLatticeVisuals() {
   if (!showOverlay) return;
 
   const samples = 14;
-  const lineVerts = [];
+  const lineVerts: number[] = [];
   const { resU, resV, resW } = lattice;
-  const pushEval = (u, v, w) => {
+  const pushEval = (u: number, v: number, w: number): void => {
     const nx = resU === 1 ? 0 : u - 0.5;
     const ny = resV === 1 ? 0 : v - 0.5;
     const nz = resW === 1 ? 0 : w - 0.5;
@@ -403,7 +449,6 @@ function updateLatticeVisuals() {
     lineVerts.push(evalOut.x * boundsSize.x, evalOut.y * boundsSize.y, evalOut.z * boundsSize.z);
   };
 
-  // Lines along U
   for (let k = 0; k < resW; k++) {
     const w = resW === 1 ? 0.5 : k / (resW - 1);
     for (let j = 0; j < resV; j++) {
@@ -414,7 +459,6 @@ function updateLatticeVisuals() {
       }
     }
   }
-  // Lines along V
   for (let k = 0; k < resW; k++) {
     const w = resW === 1 ? 0.5 : k / (resW - 1);
     for (let i = 0; i < resU; i++) {
@@ -425,7 +469,6 @@ function updateLatticeVisuals() {
       }
     }
   }
-  // Lines along W
   for (let j = 0; j < resV; j++) {
     const v = resV === 1 ? 0.5 : j / (resV - 1);
     for (let i = 0; i < resU; i++) {
@@ -450,7 +493,7 @@ function updateLatticeVisuals() {
   latticeGroup.add(latticeLineObj);
 }
 
-function syncGizmoToSelection() {
+function syncGizmoToSelection(): void {
   const show = state.mode === 'edit' && state.showLattice && state.selected.size > 0;
   transformControls.enabled = show;
   transformControls.getHelper().visible = show;
@@ -466,7 +509,13 @@ function syncGizmoToSelection() {
   gizmoPivot.position.copy(avg);
 }
 
-function applyDeltaWithSymmetry(originPoints, indices, dx, dy, dz) {
+function applyDeltaWithSymmetry(
+  originPoints: readonly Vec3[],
+  indices: ReadonlySet<number>,
+  dx: number,
+  dy: number,
+  dz: number
+): void {
   const next = originPoints.map((p) => ({ x: p.x, y: p.y, z: p.z }));
   const { resU, resV, resW } = lattice;
 
@@ -476,7 +525,7 @@ function applyDeltaWithSymmetry(originPoints, indices, dx, dy, dz) {
     const signY = state.symY ? [1, -1] : [1];
     const signZ = state.symZ ? [1, -1] : [1];
 
-    const visited = new Set();
+    const visited = new Set<number>();
     for (const sx of signX) {
       const tu = sx === 1 ? u : resU - 1 - u;
       for (const sy of signY) {
@@ -499,8 +548,9 @@ function applyDeltaWithSymmetry(originPoints, indices, dx, dy, dz) {
 
 // TransformControls events
 transformControls.addEventListener('dragging-changed', (event) => {
-  orbit.enabled = !event.value;
-  if (event.value) {
+  const isDragging = Boolean(event.value);
+  orbit.enabled = !isDragging;
+  if (isDragging) {
     dragOriginPoints = lattice.clonePoints();
     dragStartPivot = gizmoPivot.position.clone();
   } else {
@@ -523,11 +573,11 @@ transformControls.addEventListener('objectChange', () => {
 });
 
 // Raycasting control point selection on click
-renderer.domElement.addEventListener('pointerdown', (e) => {
+renderer.domElement.addEventListener('pointerdown', (e: PointerEvent) => {
   pointerDownPos = { x: e.clientX, y: e.clientY };
 });
 
-renderer.domElement.addEventListener('pointerup', (e) => {
+renderer.domElement.addEventListener('pointerup', (e: PointerEvent) => {
   if (state.mode !== 'edit' || !state.showLattice) return;
   if (transformControls.dragging) return;
   const moved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
@@ -540,7 +590,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 
   const hits = raycaster.intersectObjects(handleMeshes, false);
   if (hits.length > 0) {
-    const idx = hits[0].object.userData.index;
+    const idx = (hits[0].object.userData as { index: number }).index;
     if (e.shiftKey) {
       if (state.selected.has(idx)) state.selected.delete(idx);
       else state.selected.add(idx);
@@ -555,12 +605,12 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   updateLatticeVisuals();
 });
 
-function updateHistoryButtons() {
+function updateHistoryButtons(): void {
   els.btnUndo.disabled = history.index <= 0;
   els.btnRedo.disabled = history.index >= history.stack.length - 1;
 }
 
-function syncResControls() {
+function syncResControls(): void {
   els.inputResU.value = String(lattice.resU);
   els.inputResV.value = String(lattice.resV);
   els.inputResW.value = String(lattice.resW);
@@ -570,7 +620,7 @@ function syncResControls() {
   els.gridSummary.textContent = `${lattice.resU} × ${lattice.resV} × ${lattice.resW}`;
 }
 
-function applyHistorySnap(s) {
+function applyHistorySnap(s: HistorySnap): void {
   lattice.loadPoints(s.points, s.resU, s.resV, s.resW);
   syncResControls();
   state.selected.clear();
@@ -579,7 +629,7 @@ function applyHistorySnap(s) {
   updateHistoryButtons();
 }
 
-function setMode(mode) {
+function setMode(mode: AppMode): void {
   state.mode = mode;
   els.modeEdit.classList.toggle('active', mode === 'edit');
   els.modePreview.classList.toggle('active', mode === 'preview');
@@ -607,10 +657,10 @@ els.btnReset.addEventListener('click', () => {
   history.push();
 });
 
-let textRebuildTimer = null;
-function scheduleTextRebuild() {
-  clearTimeout(textRebuildTimer);
-  textRebuildTimer = setTimeout(() => rebuildTextMesh(), 60);
+let textRebuildTimer: number | undefined;
+function scheduleTextRebuild(): void {
+  window.clearTimeout(textRebuildTimer);
+  textRebuildTimer = window.setTimeout(() => rebuildTextMesh(), 60);
 }
 
 els.inputText.addEventListener('input', () => {
@@ -629,8 +679,8 @@ els.inputFont.addEventListener('change', async () => {
   }
 });
 
-els.inputFontFile.addEventListener('change', async (e) => {
-  const file = e.target.files?.[0];
+els.inputFontFile.addEventListener('change', async () => {
+  const file = els.inputFontFile.files?.[0];
   if (!file) return;
   loadingOverlay.classList.remove('hidden');
   try {
@@ -638,19 +688,20 @@ els.inputFontFile.addEventListener('change', async (e) => {
     currentFont = parseFontBuffer(buf);
     rebuildTextMesh();
   } catch (err) {
-    alert('フォントファイルの読み込みに失敗しました: ' + err.message);
+    const msg = err instanceof Error ? err.message : String(err);
+    alert(`フォントファイルの読み込みに失敗しました: ${msg}`);
   } finally {
     loadingOverlay.classList.add('hidden');
   }
 });
 
 els.inputAlign.addEventListener('change', () => {
-  state.align = els.inputAlign.value;
+  state.align = els.inputAlign.value as TextAlign;
   rebuildTextMesh();
 });
 
 els.inputMaterial.addEventListener('change', () => {
-  state.materialType = els.inputMaterial.value;
+  state.materialType = els.inputMaterial.value as MaterialType;
   updateMaterial();
 });
 
@@ -680,7 +731,12 @@ els.inputLeading.addEventListener('input', () => {
 
 els.inputFg.addEventListener('input', () => {
   state.fg = els.inputFg.value;
-  if (textMesh && state.materialType !== 'clay' && state.materialType !== 'normal') {
+  if (
+    textMesh &&
+    state.materialType !== 'clay' &&
+    state.materialType !== 'normal' &&
+    textMesh.material instanceof THREE.MeshStandardMaterial
+  ) {
     textMesh.material.color.set(state.fg);
   }
 });
@@ -695,7 +751,7 @@ els.inputSubdivide.addEventListener('change', () => {
   rebuildTextMesh();
 });
 
-function handleResChange() {
+function handleResChange(): void {
   const newU = parseInt(els.inputResU.value, 10);
   const newV = parseInt(els.inputResV.value, 10);
   const newW = parseInt(els.inputResW.value, 10);
@@ -712,7 +768,7 @@ function handleResChange() {
 });
 
 els.inputInterp.addEventListener('change', () => {
-  state.interp = els.inputInterp.value;
+  state.interp = els.inputInterp.value as InterpMode;
   applyLatticeDeform();
 });
 
@@ -743,9 +799,11 @@ els.optShowFloor.addEventListener('change', () => {
 });
 
 els.presetGrid.addEventListener('click', (e) => {
-  const btn = e.target.closest('.preset-btn');
-  if (!btn) return;
-  lattice.applyPreset(btn.dataset.preset);
+  const target = e.target as HTMLElement | null;
+  const btn = target?.closest<HTMLButtonElement>('.preset-btn');
+  const preset = btn?.dataset.preset as PresetName | undefined;
+  if (!preset) return;
+  lattice.applyPreset(preset);
   if (state.strength === 0) {
     state.strength = 1;
     els.inputStrength.value = '1';
@@ -757,7 +815,7 @@ els.presetGrid.addEventListener('click', (e) => {
 });
 
 // Clean render helper for PNG & snapshot thumbnails
-function captureCleanDataUrl() {
+function captureCleanDataUrl(): string {
   const prevLatticeVis = latticeGroup.visible;
   const prevGizmoVis = transformControls.getHelper().visible;
   latticeGroup.visible = false;
@@ -777,7 +835,7 @@ els.btnExportPng.addEventListener('click', () => {
   a.click();
 });
 
-function renderSnapshots() {
+function renderSnapshots(): void {
   els.snapshotList.innerHTML = '';
   if (!state.snapshots.length) {
     const p = document.createElement('p');
@@ -797,7 +855,8 @@ function renderSnapshots() {
       </div>
     `;
     card.addEventListener('click', (e) => {
-      if (e.target.closest('.snapshot-del')) {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('.snapshot-del')) {
         state.snapshots.splice(idx, 1);
         renderSnapshots();
         return;
@@ -828,8 +887,8 @@ els.btnSaveSnap.addEventListener('click', () => {
     resW: lattice.resW,
     interp: state.interp,
     strength: state.strength,
-    camPos: camera.position.toArray(),
-    camTarget: orbit.target.toArray(),
+    camPos: camera.position.toArray() as [number, number, number],
+    camTarget: orbit.target.toArray() as [number, number, number],
     points: lattice.clonePoints(),
   });
   renderSnapshots();
@@ -850,7 +909,7 @@ els.btnExportJson.addEventListener('click', () => {
     camPos: camera.position.toArray(),
     camTarget: orbit.target.toArray(),
     points: lattice.clonePoints(),
-    snapshots: state.snapshots.map(({ thumb, ...rest }) => rest),
+    snapshots: state.snapshots.map(({ thumb: _thumb, ...rest }) => rest),
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -862,8 +921,8 @@ els.btnExportJson.addEventListener('click', () => {
 });
 
 // Keyboard shortcuts
-window.addEventListener('keydown', (e) => {
-  const tag = document.activeElement ? document.activeElement.tagName : '';
+window.addEventListener('keydown', (e: KeyboardEvent) => {
+  const tag = document.activeElement?.tagName ?? '';
   const isTyping = tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT';
 
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
@@ -897,7 +956,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 // Resize
-function resize() {
+function resize(): void {
   const rect = mount.getBoundingClientRect();
   const w = Math.max(100, rect.width);
   const h = Math.max(100, rect.height);
@@ -909,7 +968,7 @@ window.addEventListener('resize', resize);
 resize();
 
 // Animation loop
-function animate() {
+function animate(): void {
   requestAnimationFrame(animate);
   orbit.update();
   renderer.render(scene, camera);
@@ -917,14 +976,15 @@ function animate() {
 animate();
 
 // Boot
-async function boot() {
+async function boot(): Promise<void> {
   syncResControls();
   try {
     currentFont = await loadFont(state.fontUrl);
     rebuildTextMesh();
     history.push();
   } catch (err) {
-    loadingOverlay.textContent = `Font load error: ${err.message}`;
+    const msg = err instanceof Error ? err.message : String(err);
+    loadingOverlay.textContent = `Font load error: ${msg}`;
     return;
   }
   loadingOverlay.classList.add('hidden');

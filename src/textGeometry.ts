@@ -1,10 +1,28 @@
 import * as THREE from 'three';
-import opentype from 'opentype.js';
-import { subdivideLongEdges } from './subdivide.js';
+import opentype, { type Font, type Path } from 'opentype.js';
+import { subdivideLongEdges } from './subdivide.ts';
 
-const fontCache = new Map();
+export type TextAlign = 'left' | 'center' | 'right';
 
-function dataUrlToArrayBuffer(dataUrl) {
+export interface TextGeometryOptions {
+  text?: string;
+  depth?: number;
+  bevel?: number;
+  tracking?: number;
+  leading?: number;
+  align?: TextAlign;
+  subdivide?: boolean;
+}
+
+export interface BuiltTextGeometry {
+  geometry: THREE.BufferGeometry;
+  basePositions: Float32Array;
+  boundsSize: THREE.Vector3;
+}
+
+const fontCache = new Map<string, Font>();
+
+function dataUrlToArrayBuffer(dataUrl: string): ArrayBuffer {
   const commaIdx = dataUrl.indexOf(',');
   const base64 = dataUrl.slice(commaIdx + 1);
   const binary = atob(base64);
@@ -16,9 +34,10 @@ function dataUrlToArrayBuffer(dataUrl) {
   return bytes.buffer;
 }
 
-export async function loadFont(url) {
-  if (fontCache.has(url)) return fontCache.get(url);
-  let buffer;
+export async function loadFont(url: string): Promise<Font> {
+  const cached = fontCache.get(url);
+  if (cached) return cached;
+  let buffer: ArrayBuffer;
   if (url.startsWith('data:')) {
     buffer = dataUrlToArrayBuffer(url);
   } else {
@@ -31,7 +50,7 @@ export async function loadFont(url) {
   return font;
 }
 
-export function parseFontBuffer(buffer) {
+export function parseFontBuffer(buffer: ArrayBuffer): Font {
   return opentype.parse(buffer);
 }
 
@@ -39,7 +58,7 @@ export function parseFontBuffer(buffer) {
  * Convert an opentype.js glyph path to Three.js ShapePath contours.
  * Supports nested holes via Three.js ShapePath.toShapes(isCCW) winding heuristics.
  */
-function pathToShapes(otPath) {
+function pathToShapes(otPath: Path): THREE.Shape[] {
   const shapePath = new THREE.ShapePath();
   for (const cmd of otPath.commands) {
     switch (cmd.type) {
@@ -64,14 +83,14 @@ function pathToShapes(otPath) {
         break;
     }
   }
-  return shapePath.toShapes(true);
+  return shapePath.toShapes();
 }
 
 /**
  * Build a centered, normalized, subdivided 3D ExtrudeGeometry for multi-line text.
  * Returns { geometry, basePositions, boundsSize } where geometry fits inside a neat world box.
  */
-export function buildTextGeometry(font, options) {
+export function buildTextGeometry(font: Font, options: TextGeometryOptions): BuiltTextGeometry {
   const {
     text = 'LATTICE',
     depth = 0.55,
@@ -87,15 +106,15 @@ export function buildTextGeometry(font, options) {
   const lineHeight = leading * fontSize;
   const lines = (text || ' ').replace(/\r/g, '').split('\n');
 
-  const allShapes = [];
-  const lineWidths = [];
+  const allShapes: THREE.Shape[] = [];
+  const lineWidths: number[] = [];
 
   for (const line of lines) {
     const glyphs = font.stringToGlyphs(line);
     let w = 0;
     for (let i = 0; i < glyphs.length; i++) {
       const g = glyphs[i];
-      w += (g.advanceWidth / font.unitsPerEm) * fontSize;
+      w += ((g.advanceWidth ?? 0) / font.unitsPerEm) * fontSize;
       if (i < glyphs.length - 1) w += trackingUnits;
     }
     lineWidths.push(w);
@@ -119,7 +138,7 @@ export function buildTextGeometry(font, options) {
       const otPath = g.getPath(cursorX, -baselineY, fontSize);
       const shapes = pathToShapes(otPath);
       if (shapes.length) allShapes.push(...shapes);
-      cursorX += (g.advanceWidth / font.unitsPerEm) * fontSize + trackingUnits;
+      cursorX += ((g.advanceWidth ?? 0) / font.unitsPerEm) * fontSize + trackingUnits;
     }
   });
 
@@ -143,7 +162,7 @@ export function buildTextGeometry(font, options) {
   });
 
   rawGeo.computeBoundingBox();
-  const bb = rawGeo.boundingBox;
+  const bb = rawGeo.boundingBox!;
   const center = new THREE.Vector3();
   bb.getCenter(center);
   rawGeo.translate(-center.x, -center.y, -center.z);
@@ -151,7 +170,7 @@ export function buildTextGeometry(font, options) {
   // Normalize overall width so lattice framing stays consistent across texts/fonts
   rawGeo.computeBoundingBox();
   const size = new THREE.Vector3();
-  rawGeo.boundingBox.getSize(size);
+  rawGeo.boundingBox!.getSize(size);
   const scale = size.x > 0.01 ? 8.2 / Math.max(size.x, size.y * 1.45) : 1;
   rawGeo.scale(scale, scale, scale);
 
@@ -160,7 +179,7 @@ export function buildTextGeometry(font, options) {
 
   geo.computeBoundingBox();
   const boundsSize = new THREE.Vector3();
-  geo.boundingBox.getSize(boundsSize);
+  geo.boundingBox!.getSize(boundsSize);
   // Pad Z slightly so thin extrusions still have a comfortable 3D lattice cage
   boundsSize.x = Math.max(boundsSize.x, 1.0);
   boundsSize.y = Math.max(boundsSize.y, 1.0);
