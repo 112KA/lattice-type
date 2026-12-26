@@ -22,19 +22,17 @@ React Router (**Framework mode / SPA**) + React Three Fiber (R3F) + TypeScript �
   - `/lattice-type/presets` — **Presets** (`app/routes/presets.tsx`)
   - `/lattice-type/snapshots` — **Snapshots** (`app/routes/snapshots.tsx`)
 
-## 起動方法
+## 起動・チェック・ビルド (Vite+)
 
 ```bash
 cd lattice-type
 pnpm install
-pnpm dev
-```
-
-型チェック・ビルド確認:
-
-```bash
-pnpm typecheck
-pnpm build
+pnpm dev              # React Router 開発サーバー
+pnpm exec vp check    # Oxfmt + Oxlint 一括チェック
+pnpm exec vp lint     # Oxlint
+pnpm exec vp fmt      # Oxfmt
+pnpm typecheck        # react-router typegen && tsc --noEmit
+pnpm build            # 型チェック + 本番 SPA ビルド
 ```
 
 ## ファイル構成

@@ -242,7 +242,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       bumpLattice();
       syncHistoryMeta();
     },
-    [bumpLattice, syncHistoryMeta]
+    [bumpLattice, syncHistoryMeta],
   );
 
   const undo = useCallback(() => {
@@ -313,7 +313,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       bumpLattice();
       if (record) pushHistory();
     },
-    [interp, bumpLattice, pushHistory]
+    [interp, bumpLattice, pushHistory],
   );
 
   const applyPreset = useCallback(
@@ -323,7 +323,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       bumpLattice();
       pushHistory();
     },
-    [strength, bumpLattice, pushHistory]
+    [strength, bumpLattice, pushHistory],
   );
 
   const resetLattice = useCallback(() => {
@@ -344,7 +344,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     const actions = viewportActionsRef.current;
     const cam = actions
       ? actions.getCameraState()
-      : { pos: [6.8, 3.6, 10.5] as [number, number, number], target: [0, 0, 0] as [number, number, number] };
+      : {
+          pos: [6.8, 3.6, 10.5] as [number, number, number],
+          target: [0, 0, 0] as [number, number, number],
+        };
     const thumb = actions ? actions.captureCleanDataUrl() : '';
     const l = latticeRef.current;
     setSnapshots((prev) => [
@@ -382,7 +385,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       bumpLattice();
       pushHistory();
     },
-    [bumpLattice, pushHistory]
+    [bumpLattice, pushHistory],
   );
 
   const deleteSnapshot = useCallback((id: string) => {
@@ -577,7 +580,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       deleteSnapshot,
       exportPng,
       exportJson,
-    ]
+    ],
   );
 
   return <StudioContext.Provider value={value}>{children}</StudioContext.Provider>;

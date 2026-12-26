@@ -53,7 +53,8 @@ export default function DemoIndex() {
         <div>
           <h2>Portfolio Prototypes</h2>
           <p className="subpage-desc">
-            Lattice Type Lab 3D をポートフォリオ演出に応用する 5 案のプロトタイプ一覧（<code>demo/</code>）。
+            Lattice Type Lab 3D をポートフォリオ演出に応用する 5 案のプロトタイプ一覧（
+            <code>demo/</code>）。
           </p>
         </div>
         <Link to="/" className="ghost-btn" style={{ textDecoration: 'none' }}>

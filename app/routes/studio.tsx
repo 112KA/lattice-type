@@ -50,11 +50,7 @@ export default function StudioPage() {
               </p>
             ) : (
               snapshots.map((snap, idx) => (
-                <div
-                  key={snap.id}
-                  className="snapshot-card"
-                  onClick={() => restoreSnapshot(snap)}
-                >
+                <div key={snap.id} className="snapshot-card" onClick={() => restoreSnapshot(snap)}>
                   {snap.thumb && (
                     <img className="snapshot-thumb" src={snap.thumb} alt={snap.label} />
                   )}

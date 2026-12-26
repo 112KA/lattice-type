@@ -167,7 +167,14 @@ function LatticeScene() {
     const lattice = latticeRef.current;
 
     for (let i = 0; i < base.length; i += 3) {
-      lattice.evaluate(base[i] * invX, base[i + 1] * invY, base[i + 2] * invZ, interp, strength, out);
+      lattice.evaluate(
+        base[i] * invX,
+        base[i + 1] * invY,
+        base[i + 2] * invZ,
+        interp,
+        strength,
+        out,
+      );
       arr[i] = out.x * sx;
       arr[i + 1] = out.y * sy;
       arr[i + 2] = out.z * sz;
@@ -253,7 +260,8 @@ function LatticeScene() {
   // Control point world positions
   const handlePositions = useMemo(() => {
     return latticeRef.current.points.map(
-      (p) => [p.x * boundsSize.x, p.y * boundsSize.y, p.z * boundsSize.z] as [number, number, number]
+      (p) =>
+        [p.x * boundsSize.x, p.y * boundsSize.y, p.z * boundsSize.z] as [number, number, number],
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [latticeRef, latticeVersion, boundsSize]);

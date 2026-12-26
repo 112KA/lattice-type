@@ -191,7 +191,7 @@ export class Lattice3D {
     nz: number,
     interp: InterpMode = 'bspline',
     strength = 1,
-    out: Vec3 = { x: 0, y: 0, z: 0 }
+    out: Vec3 = { x: 0, y: 0, z: 0 },
   ): Vec3 {
     const u = nx + 0.5;
     const v = ny + 0.5;

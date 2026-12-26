@@ -91,7 +91,14 @@ function ElasticScene({
     }
 
     if (maxMove > 0.0004 || ptr.active) {
-      applyLatticeToGeometry(built.geometry, built.basePositions, built.boundsSize, l, 'catmull', 1);
+      applyLatticeToGeometry(
+        built.geometry,
+        built.basePositions,
+        built.boundsSize,
+        l,
+        'catmull',
+        1,
+      );
       if (showCage && cageLineRef.current) {
         const verts = buildCageVertices(l, built.boundsSize, 'catmull', 1, 8);
         cageLineRef.current.geometry.setAttribute('position', new THREE.BufferAttribute(verts, 3));
@@ -124,7 +131,9 @@ export default function ElasticHero() {
     <main className="demo-page">
       <div className="demo-bar">
         <div className="demo-bar-left">
-          <Link to="/demo" className="text-link">← Demos</Link>
+          <Link to="/demo" className="text-link">
+            ← Demos
+          </Link>
           <span className="badge-mono">Case A</span>
           <strong>Elastic Hero</strong>
         </div>
@@ -141,7 +150,11 @@ export default function ElasticHero() {
             />
           </label>
           <label className="toggle-chip">
-            <input type="checkbox" checked={showCage} onChange={(e) => setShowCage(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={showCage}
+              onChange={(e) => setShowCage(e.target.checked)}
+            />
             <span>Cage</span>
           </label>
         </div>
@@ -168,7 +181,9 @@ export default function ElasticHero() {
         </Canvas>
         <div className="demo-hero-copy">
           <p className="demo-kicker">Interactive Typography · Move pointer or touch</p>
-          <p className="demo-lead">カーソルを近づけると近くの制御点だけが引き寄せられ、離すとバネで戻ります。</p>
+          <p className="demo-lead">
+            カーソルを近づけると近くの制御点だけが引き寄せられ、離すとバネで戻ります。
+          </p>
         </div>
         {loadingFont && <div className="loading-overlay">Loading 3D font…</div>}
       </section>

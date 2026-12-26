@@ -30,12 +30,19 @@ function XRayScene({
 
   useEffect(() => {
     if (!built) return;
-    applyLatticeToGeometry(built.geometry, built.basePositions, built.boundsSize, lattice, 'catmull', 0.9);
+    applyLatticeToGeometry(
+      built.geometry,
+      built.basePositions,
+      built.boundsSize,
+      lattice,
+      'catmull',
+      0.9,
+    );
   }, [built, lattice]);
 
   const material = useMemo(
     () => createDemoMaterial(xrayActive ? xrayMaterial : 'studio', '#eceae4'),
-    [xrayActive, xrayMaterial]
+    [xrayActive, xrayMaterial],
   );
 
   useEffect(() => {
@@ -61,7 +68,7 @@ function XRayScene({
   const handlePositions = useMemo(() => {
     const bounds = built?.boundsSize ?? new THREE.Vector3(8, 3, 1);
     return lattice.points.map(
-      (p) => [p.x * bounds.x, p.y * bounds.y, p.z * bounds.z] as [number, number, number]
+      (p) => [p.x * bounds.x, p.y * bounds.y, p.z * bounds.z] as [number, number, number],
     );
   }, [built, lattice]);
 
@@ -99,7 +106,9 @@ export default function XRayEdit() {
     <main className="demo-page">
       <div className="demo-bar">
         <div className="demo-bar-left">
-          <Link to="/demo" className="text-link">← Demos</Link>
+          <Link to="/demo" className="text-link">
+            ← Demos
+          </Link>
           <span className="badge-mono">Case C</span>
           <strong>X-Ray / Edit</strong>
         </div>
@@ -133,7 +142,9 @@ export default function XRayEdit() {
         </Canvas>
         <div className="demo-hero-copy">
           <p className="demo-kicker">
-            {active ? `X-Ray Active · ${xrayMaterial} + Lattice Cage` : 'Hover stage or tap "Lock X-Ray"'}
+            {active
+              ? `X-Ray Active · ${xrayMaterial} + Lattice Cage`
+              : 'Hover stage or tap "Lock X-Ray"'}
           </p>
           <p className="demo-lead">
             普段は完成形だけを見せ、ホバー／切替で裏側の Lattice ケージとメッシュ構造を露出します。

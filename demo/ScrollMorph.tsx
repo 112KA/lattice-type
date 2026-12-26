@@ -13,11 +13,27 @@ import {
 } from './demoUtils.tsx';
 
 const STAGES: { preset: PresetName; title: string; body: string }[] = [
-  { preset: 'identity', title: '01 / Flat', body: '導入は読みやすさ優先。静止した立体組版から始まります。' },
-  { preset: 'bend', title: '02 / Bend Z', body: 'スクロールに合わせて奥行き方向へ緩やかに湾曲します。' },
-  { preset: 'twist', title: '03 / Twist', body: '中盤で X 軸方向にひねりを加え、空間的なリズムを作ります。' },
+  {
+    preset: 'identity',
+    title: '01 / Flat',
+    body: '導入は読みやすさ優先。静止した立体組版から始まります。',
+  },
+  {
+    preset: 'bend',
+    title: '02 / Bend Z',
+    body: 'スクロールに合わせて奥行き方向へ緩やかに湾曲します。',
+  },
+  {
+    preset: 'twist',
+    title: '03 / Twist',
+    body: '中盤で X 軸方向にひねりを加え、空間的なリズムを作ります。',
+  },
   { preset: 'wave', title: '04 / Wave', body: '波状の連続変形で、作品群へ視線を誘導します。' },
-  { preset: 'arch', title: '05 / Arch', body: '最後は中央を持ち上げて締めるクラシックなアーチへ。' },
+  {
+    preset: 'arch',
+    title: '05 / Arch',
+    body: '最後は中央を持ち上げて締めるクラシックなアーチへ。',
+  },
 ];
 
 function ScrollMorphScene({ progressRef }: { progressRef: React.MutableRefObject<number> }) {
@@ -64,7 +80,7 @@ function ScrollMorphScene({ progressRef }: { progressRef: React.MutableRefObject
       latticeData.keyframes[idx],
       latticeData.keyframes[idx + 1],
       smoothT,
-      latticeData.lattice.points
+      latticeData.lattice.points,
     );
     applyLatticeToGeometry(
       built.geometry,
@@ -72,11 +88,15 @@ function ScrollMorphScene({ progressRef }: { progressRef: React.MutableRefObject
       built.boundsSize,
       latticeData.lattice,
       'catmull',
-      1
+      1,
     );
 
     const angle = (p - 0.5) * 0.55;
-    camera.position.set(Math.sin(angle) * 11.4, 0.9 + Math.cos(p * Math.PI) * 0.8, Math.cos(angle) * 11.4);
+    camera.position.set(
+      Math.sin(angle) * 11.4,
+      0.9 + Math.cos(p * Math.PI) * 0.8,
+      Math.cos(angle) * 11.4,
+    );
     camera.lookAt(0, 0, 0);
   });
 
@@ -107,7 +127,9 @@ export default function ScrollMorph() {
     <main className="demo-page demo-page-scroll">
       <div className="demo-bar">
         <div className="demo-bar-left">
-          <Link to="/demo" className="text-link">← Demos</Link>
+          <Link to="/demo" className="text-link">
+            ← Demos
+          </Link>
           <span className="badge-mono">Case B</span>
           <strong>Scroll Morph</strong>
         </div>

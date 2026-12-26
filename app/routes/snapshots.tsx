@@ -42,7 +42,9 @@ export default function SnapshotsPage() {
                 />
               )}
               <div className="gallery-card-top">
-                <span className="gallery-card-title">#{idx + 1} · {snap.interp}</span>
+                <span className="gallery-card-title">
+                  #{idx + 1} · {snap.interp}
+                </span>
                 <span className="badge-mono">
                   {snap.resU}×{snap.resV}×{snap.resW}
                 </span>
@@ -58,11 +60,7 @@ export default function SnapshotsPage() {
                 >
                   Restore
                 </button>
-                <button
-                  className="ghost-btn"
-                  type="button"
-                  onClick={() => deleteSnapshot(snap.id)}
-                >
+                <button className="ghost-btn" type="button" onClick={() => deleteSnapshot(snap.id)}>
                   Delete
                 </button>
               </div>

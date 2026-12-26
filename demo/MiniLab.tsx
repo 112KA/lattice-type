@@ -26,7 +26,11 @@ function MiniLabScene({
 }) {
   const { currentFont } = useStudio();
   const { gl, scene, camera } = useThree();
-  const built = useBuiltText(currentFont, text || ' ', { depth: 0.45, bevel: 0.035, leading: 1.15 });
+  const built = useBuiltText(currentFont, text || ' ', {
+    depth: 0.45,
+    bevel: 0.035,
+    leading: 1.15,
+  });
   const material = useMemo(() => createDemoMaterial('studio', color), [color]);
 
   const lattice = useMemo(() => {
@@ -37,7 +41,14 @@ function MiniLabScene({
 
   useEffect(() => {
     if (!built) return;
-    applyLatticeToGeometry(built.geometry, built.basePositions, built.boundsSize, lattice, 'catmull', strength);
+    applyLatticeToGeometry(
+      built.geometry,
+      built.basePositions,
+      built.boundsSize,
+      lattice,
+      'catmull',
+      strength,
+    );
   }, [built, lattice, strength]);
 
   useEffect(() => {
@@ -83,16 +94,14 @@ export default function MiniLab() {
     <main className="demo-page">
       <div className="demo-bar">
         <div className="demo-bar-left">
-          <Link to="/demo" className="text-link">← Demos</Link>
+          <Link to="/demo" className="text-link">
+            ← Demos
+          </Link>
           <span className="badge-mono">Case E</span>
           <strong>Mini Lab</strong>
         </div>
         <div className="demo-bar-controls">
-          <button
-            type="button"
-            className="primary-btn"
-            onClick={() => captureRef.current?.()}
-          >
+          <button type="button" className="primary-btn" onClick={() => captureRef.current?.()}>
             Save PNG
           </button>
         </div>

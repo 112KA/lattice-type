@@ -60,7 +60,7 @@ export function applyLatticeToGeometry(
   boundsSize: THREE.Vector3,
   lattice: Lattice3D,
   interp: InterpMode,
-  strength: number
+  strength: number,
 ): void {
   const posAttr = geometry.getAttribute('position') as THREE.BufferAttribute;
   const arr = posAttr.array as Float32Array;
@@ -79,7 +79,7 @@ export function applyLatticeToGeometry(
       basePositions[i + 2] * invZ,
       interp,
       strength,
-      out
+      out,
     );
     arr[i] = out.x * sx;
     arr[i + 1] = out.y * sy;
@@ -95,7 +95,7 @@ export function buildCageVertices(
   boundsSize: THREE.Vector3,
   interp: InterpMode,
   strength: number,
-  samples = 12
+  samples = 12,
 ): Float32Array {
   const lineVerts: number[] = [];
   const out: Vec3 = { x: 0, y: 0, z: 0 };
@@ -145,7 +145,13 @@ export function buildCageVertices(
 export function useBuiltText(
   font: Font | null,
   text: string,
-  options?: { depth?: number; bevel?: number; leading?: number; tracking?: number; subdivide?: boolean }
+  options?: {
+    depth?: number;
+    bevel?: number;
+    leading?: number;
+    tracking?: number;
+    subdivide?: boolean;
+  },
 ) {
   const depth = options?.depth ?? 0.45;
   const bevel = options?.bevel ?? 0.035;

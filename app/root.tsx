@@ -51,11 +51,7 @@ export default function App() {
 }
 
 export function HydrateFallback() {
-  return (
-    <div className="loading-overlay">
-      Loading Lattice Type Lab 3D…
-    </div>
-  );
+  return <div className="loading-overlay">Loading Lattice Type Lab 3D…</div>;
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
@@ -64,10 +60,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 
   if (isRouteErrorResponse(error)) {
     message = error.status === 404 ? '404' : String(error.status);
-    details =
-      error.status === 404
-        ? 'ページが見つかりませんでした。'
-        : error.statusText || details;
+    details = error.status === 404 ? 'ページが見つかりませんでした。' : error.statusText || details;
   } else if (error instanceof Error) {
     details = error.message;
   }

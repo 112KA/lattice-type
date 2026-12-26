@@ -38,11 +38,7 @@ const ROUTE_CONTENT: Record<
   },
 };
 
-function WarpScene({
-  routeKey,
-}: {
-  routeKey: FakeRoute;
-}) {
+function WarpScene({ routeKey }: { routeKey: FakeRoute }) {
   const { currentFont } = useStudio();
   const reduced = useReducedMotion();
   const [displayRoute, setDisplayRoute] = useState<FakeRoute>(routeKey);
@@ -94,7 +90,14 @@ function WarpScene({
       tRef.current = Math.min(1, tRef.current + dt * 4.2);
       const ease = tRef.current * tRef.current;
       lerpPoints(flat, warpOut, ease, lattice.points);
-      applyLatticeToGeometry(built.geometry, built.basePositions, built.boundsSize, lattice, 'catmull', 1.15);
+      applyLatticeToGeometry(
+        built.geometry,
+        built.basePositions,
+        built.boundsSize,
+        lattice,
+        'catmull',
+        1.15,
+      );
       if (tRef.current >= 1) {
         setDisplayRoute(pendingRef.current);
         phaseRef.current = 'in';
@@ -105,7 +108,14 @@ function WarpScene({
       const ease = 1 - (1 - tRef.current) ** 3;
       const tmp: Vec3[] = lattice.points;
       lerpPoints(warpIn, flat, ease, tmp);
-      applyLatticeToGeometry(built.geometry, built.basePositions, built.boundsSize, lattice, 'catmull', 1.0);
+      applyLatticeToGeometry(
+        built.geometry,
+        built.basePositions,
+        built.boundsSize,
+        lattice,
+        'catmull',
+        1.0,
+      );
       if (tRef.current >= 1) {
         phaseRef.current = 'idle';
       }
@@ -130,7 +140,9 @@ export default function RouteWarp() {
     <main className="demo-page">
       <div className="demo-bar">
         <div className="demo-bar-left">
-          <Link to="/demo" className="text-link">← Demos</Link>
+          <Link to="/demo" className="text-link">
+            ← Demos
+          </Link>
           <span className="badge-mono">Case D</span>
           <strong>Route Warp</strong>
         </div>
