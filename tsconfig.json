@@ -20,6 +20,7 @@
   },
   "include": [
     "app/**/*",
+    "demo/**/*",
     "react-router.config.ts",
     "vite.config.ts",
     ".react-router/types/**/*"

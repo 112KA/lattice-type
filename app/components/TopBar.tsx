@@ -37,6 +37,9 @@ export function TopBar() {
           <NavLink to="/snapshots" className={({ isActive }) => `nav-tab${isActive ? ' active' : ''}`}>
             Snapshots{snapshots.length > 0 ? ` (${snapshots.length})` : ''}
           </NavLink>
+          <NavLink to="/demo" className={({ isActive }) => `nav-tab${isActive ? ' active' : ''}`}>
+            Demos
+          </NavLink>
         </nav>
       </div>
 
