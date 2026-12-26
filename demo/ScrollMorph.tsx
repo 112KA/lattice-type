@@ -45,6 +45,10 @@ function ScrollMorphScene({ progressRef }: { progressRef: React.MutableRefObject
 
   const lastProgressRef = useRef(-1);
 
+  useEffect(() => {
+    lastProgressRef.current = -1;
+  }, [built]);
+
   useFrame(() => {
     if (!built) return;
     const p = reduced ? 0 : Math.max(0, Math.min(1, progressRef.current));
@@ -92,8 +96,15 @@ export default function ScrollMorph() {
   const [stageIdx, setStageIdx] = useState(0);
   const [progress, setProgress] = useState(0);
 
+  const syncProgress = (p: number) => {
+    const clamped = Math.max(0, Math.min(1, p));
+    progressRef.current = clamped;
+    setProgress(clamped);
+    setStageIdx(Math.min(STAGES.length - 1, Math.round(clamped * (STAGES.length - 1))));
+  };
+
   return (
-    <main className="demo-page">
+    <main className="demo-page demo-page-scroll">
       <div className="demo-bar">
         <div className="demo-bar-left">
           <Link to="/demo" className="text-link">← Demos</Link>
@@ -101,40 +112,57 @@ export default function ScrollMorph() {
           <strong>Scroll Morph</strong>
         </div>
         <div className="demo-bar-controls">
-          <span className="badge-mono">{Math.round(progress * 100)}%</span>
+          <label className="demo-inline-slider">
+            <span>{Math.round(progress * 100)}%</span>
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.005"
+              value={progress}
+              onChange={(e) => {
+                const next = parseFloat(e.target.value);
+                syncProgress(next);
+                const el = scrollRef.current;
+                if (el) {
+                  const max = Math.max(0, el.scrollHeight - el.clientHeight);
+                  el.scrollTop = next * max;
+                }
+              }}
+            />
+          </label>
           <span className="badge-mono">{STAGES[stageIdx]?.preset}</span>
         </div>
       </div>
 
-      <div
-        ref={scrollRef}
-        className="demo-scroll-container"
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          const max = Math.max(1, el.scrollHeight - el.clientHeight);
-          const p = Math.max(0, Math.min(1, el.scrollTop / max));
-          progressRef.current = p;
-          setProgress(p);
-          setStageIdx(Math.min(STAGES.length - 1, Math.round(p * (STAGES.length - 1))));
-        }}
-      >
-        <div className="demo-scroll-sticky">
+      <div className="demo-scroll-body">
+        <div className="demo-scroll-canvas">
           <Canvas dpr={[1, 1.5]} camera={{ position: [0, 0.8, 11.4], fov: 35 }}>
             <ScrollMorphScene progressRef={progressRef} />
           </Canvas>
           {loadingFont && <div className="loading-overlay">Loading 3D font…</div>}
         </div>
 
-        <div className="demo-scroll-sections">
-          {STAGES.map((stage) => (
-            <section key={stage.preset} className="demo-scroll-step">
-              <div className="demo-step-card">
-                <span className="badge-mono">{stage.preset}</span>
-                <h3>{stage.title}</h3>
-                <p>{stage.body}</p>
-              </div>
-            </section>
-          ))}
+        <div
+          ref={scrollRef}
+          className="demo-scroll-container"
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            const max = Math.max(1, el.scrollHeight - el.clientHeight);
+            syncProgress(el.scrollTop / max);
+          }}
+        >
+          <div className="demo-scroll-sections">
+            {STAGES.map((stage) => (
+              <section key={stage.preset} className="demo-scroll-step">
+                <div className="demo-step-card">
+                  <span className="badge-mono">{stage.preset}</span>
+                  <h3>{stage.title}</h3>
+                  <p>{stage.body}</p>
+                </div>
+              </section>
+            ))}
+          </div>
         </div>
       </div>
     </main>

@@ -922,34 +922,43 @@ input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 2px; }
 }
 
 /* Scroll Morph */
-.demo-scroll-container {
+.app-shell:has(.demo-page-scroll) {
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.demo-scroll-body {
   position: relative;
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
+  overflow: hidden;
 }
 
-.demo-scroll-sticky {
-  position: sticky;
-  top: 0;
-  height: calc(100vh - 90px);
-  min-height: 360px;
+.demo-scroll-canvas {
+  position: absolute;
+  inset: 0;
   z-index: 1;
+}
+
+.demo-scroll-container {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .demo-scroll-sections {
   position: relative;
-  z-index: 2;
-  margin-top: calc(-1 * (100vh - 90px));
-  pointer-events: none;
 }
 
 .demo-scroll-step {
-  height: 75vh;
+  height: 68vh;
   display: flex;
   align-items: flex-end;
   justify-content: flex-start;
-  padding: 28px;
+  padding: 20px;
+  pointer-events: none;
 }
 
 .demo-step-card {
